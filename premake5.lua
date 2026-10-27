@@ -1,5 +1,5 @@
 -- assimp built by premake instead of its CMake scripts. Only the importers the
--- editor's model baker needs are compiled (OBJ, FBX, glTF 1/2); exporters are off. The headers CMake would
+-- editor's model baker needs are compiled (OBJ, FBX, glTF 1/2, with Draco-compressed glTF meshes); exporters are off. The headers CMake would
 -- configure (config.h, revision.h, zlib's zconf.h) are generated into the workspace's bin-int, outside this source tree.
 
 local root = _SCRIPT_DIR
@@ -29,6 +29,18 @@ local function generateHeaders()
     writeIfChanged(gen .. "/include/assimp/revision.h", revision)
 
     writeIfChanged(gen .. "/zlib/zconf.h", io.readfile(root .. "/contrib/zlib/zconf.h.included"))
+
+    -- What draco's CMake writes with DRACO_GLTF_BITSTREAM (the features glTF's KHR_draco_mesh_compression uses)
+    writeIfChanged(gen .. "/draco/draco/draco_features.h", table.concat({
+        "// GENERATED FILE -- DO NOT EDIT",
+        "#ifndef DRACO_FEATURES_H_",
+        "#define DRACO_FEATURES_H_",
+        "#define DRACO_MESH_COMPRESSION_SUPPORTED",
+        "#define DRACO_NORMAL_ENCODING_SUPPORTED",
+        "#define DRACO_STANDARD_EDGEBREAKER_SUPPORTED",
+        "#endif // DRACO_FEATURES_H_",
+        "",
+    }, "\n"))
 end
 
 -- Every importer assimp knows, minus the ones compiled below
@@ -118,11 +130,21 @@ project "assimp"
         root .. "/contrib/unzip/ioapi.c",
         root .. "/contrib/unzip/unzip.c",
         root .. "/contrib/pugixml/src/pugixml.cpp",
+
+        -- Draco (glTF mesh compression); the encoder halves come along, unused
+        root .. "/contrib/draco/src/draco/attributes/**.cc",
+        root .. "/contrib/draco/src/draco/compression/**.cc",
+        root .. "/contrib/draco/src/draco/core/**.cc",
+        root .. "/contrib/draco/src/draco/mesh/**.cc",
+        root .. "/contrib/draco/src/draco/metadata/**.cc",
+        root .. "/contrib/draco/src/draco/point_cloud/**.cc",
     }
 
     -- Exporter halves of the importer folders
     removefiles
     {
+        root .. "/contrib/draco/**_test.cc",
+        root .. "/contrib/draco/src/draco/core/draco_test_utils.cc",
         root .. "/code/AssetLib/Obj/ObjExporter.cpp",
         root .. "/code/AssetLib/FBX/FBXExport*.cpp",
     }
@@ -131,6 +153,8 @@ project "assimp"
     {
         gen .. "/include",
         gen .. "/zlib",
+        gen .. "/draco",
+        root .. "/contrib/draco/src",
         root .. "/include",
         root .. "/code",
         root,
@@ -146,6 +170,7 @@ project "assimp"
     defines
     {
         "ASSIMP_BUILD_NO_EXPORT",
+        "ASSIMP_ENABLE_DRACO",
         "OPENDDL_STATIC_LIBARY",
         "P2T_STATIC_EXPORTS",
         "RAPIDJSON_HAS_STDSTRING=1",
