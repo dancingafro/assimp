@@ -133,3 +133,5 @@ contrib/tinyusdz/autoclone
 *.vcxproj
 *.vcxproj.filters
 *.vcxproj.user
+*.csproj
+*.sln
