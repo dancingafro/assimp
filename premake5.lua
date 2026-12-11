@@ -6,6 +6,10 @@ local root = _SCRIPT_DIR
 local gen = path.getabsolute(_MAIN_SCRIPT_DIR .. "/bin-int/vendor-gen/assimp")
 
 AssimpIncludeDirs = { root .. "/include", gen .. "/include" }
+-- The zlib and pugixml compiled into assimp.lib (real names). tmxlite builds against these instead of its own copies,
+-- so the editor links one zlib and one pugixml.
+AssimpZlibIncludeDirs = { gen .. "/zlib", root .. "/contrib/zlib" }
+AssimpPugixmlIncludeDir = root .. "/contrib/pugixml/src"
 
 local function writeIfChanged(file, content)
     if io.readfile(file) ~= content then
